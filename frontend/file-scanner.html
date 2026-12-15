@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>File Safety Check | ScamShield AI</title><link rel="stylesheet" href="css/style.css"></head><body><div class="layout">
+<aside class="sidebar">
+ <div class="logo">ScamShield <span>AI</span></div>
+ <nav>
+  <div class="nav-title">Main menu</div>
+  <a class="nav-link" href="dashboard.html">▦ Dashboard</a>
+  <a class="nav-link" href="url-scanner.html">↗ URL Scanner</a>
+  <a class="nav-link" href="message-scanner.html">▤ Message Scanner</a>
+  <a class="nav-link" href="email-scanner.html">✉ Email Scanner</a>
+  <a class="nav-link active" href="file-scanner.html">▣ File Scanner</a>
+  <div class="nav-title">Account</div>
+  <a class="nav-link" href="profile-settings.html">♙ Profile &amp; Settings</a>
+  <a class="nav-link" href="login.html">⇥ Logout</a>
+ </nav>
+</aside><main class="main">
+<header class="topbar"><div><h1>File Safety Check</h1><p>Inspect basic file metadata locally in your browser.</p></div></header>
+<section class="card"><h2>Choose a file</h2><p class="muted">Select a file to inspect its name, type and size. The file is not uploaded or scanned for malware.</p><div class="field"><label>File</label><input id="file" type="file"></div><div id="details" class="result" style="display:none"></div><div class="actions"><button class="btn" id="reviewBtn" onclick="scanFile()">Review File</button><button class="btn secondary" type="button" onclick="clearFile()">Clear</button></div></section>
+<div class="notice">A file extension and size check cannot determine whether a file is malicious. Do not open unexpected attachments.</div>
+</main></div><script src="js/app.js"></script><script>requireLogin();</script><script>
+function fmtSize(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(2)+' MB'}
+function showFile(){
+ const f=el('file').files[0],d=el('details');
+ if(!f){d.style.display='none';return}
+ d.className='result';d.style.display='block';
+ d.textContent='Name: '+f.name+' · Type: '+(f.type||'unknown')+' · Size: '+fmtSize(f.size);
+}
+function clearFile(){
+ el('file').value='';
+ el('details').style.display='none';
+}
+el('file').addEventListener('change',showFile);
+async function scanFile(){
+ const f=el('file').files[0];
+ if(!f){el('details').style.display='block';showMessage('details','Choose a file first.','result');return}
+ const btn=el('reviewBtn');
+ btn.disabled=true;btn.textContent='Checking...';
+ try{
+  const data=await apiFetch('/api/detect/file',{
+   method:'POST',
+   body:JSON.stringify({filename:f.name,file_size:f.size,mime_type:f.type||'unknown'})
+  });
+  openScanResult(data.scan);
+ }catch(err){
+  el('details').style.display='block';
+  showMessage('details',err.message,'result danger-text');
+ }finally{
+  btn.disabled=false;btn.textContent='Review File';
+ }
+}
+</script></body></html>

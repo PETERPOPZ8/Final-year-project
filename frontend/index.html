@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ScamShield AI</title><link rel="stylesheet" href="css/style.css"></head><body style="padding:25px;max-width:1200px;margin:auto">
+<header class="topbar"><div class="logo">ScamShield <span>AI</span></div><div class="actions"><a class="btn secondary" href="login.html">Login</a><a class="btn" href="register.html">Create Account</a></div></header>
+<section class="hero"><h1>Stay one step ahead of online scams.</h1><p>ScamShield AI is a machine learning scam and phishing detection system that analyzes suspicious URLs, SMS/chat messages, and emails using trained classification models and transparent risk indicators.</p><div class="actions"><a class="btn" href="dashboard.html">Open Dashboard</a><a class="btn secondary" href="register.html">Get Started</a></div></section>
+<div class="grid">
+ <a class="card" href="url-scanner.html"><div class="iconbox">↗</div><h2>URL Scam Detection</h2><p class="muted">Inspect website addresses using lexical &amp; structural ML features without ever visiting the link.</p></a>
+ <a class="card" href="message-scanner.html"><div class="iconbox">▤</div><h2>Message Scam Detection</h2><p class="muted">Detect fake prizes, lottery scams, OTP theft, banking lures, and payment requests with TF-IDF ML.</p></a>
+ <a class="card" href="email-scanner.html"><div class="iconbox">✉</div><h2>Email Phishing Detection</h2><p class="muted">Analyze sender, subject, and email body content for phishing indicators and social engineering.</p></a>
+ <a class="card" href="file-scanner.html"><div class="iconbox">▣</div><h2>File Safety Check</h2><p class="muted">Inspect basic file metadata locally in the browser before opening attachments.</p></a>
+</div>
+
+<div class="grid">
+ <section class="card"><h2>Objective &amp; About</h2><p class="muted">Online phishing links, fraudulent SMS alerts, and deceptive emails target users every day. ScamShield AI combines feature engineering, TF-IDF text modeling, and scikit-learn classifiers with persistent MySQL scan tracking to help users evaluate suspicious content before acting.</p></section>
+ <section class="card"><h2>How It Works</h2><p class="muted">1. Create an account and sign in securely.<br>2. Submit a suspicious URL, text message, or email.<br>3. Our trained ML pipelines extract structural/TF-IDF features and return a risk level, confidence %, and explainable indicators.<br>4. Track and filter all scans in your personal dashboard.</p></section>
+</div>
+
+<section class="card"><h2>Features &amp; Benefits</h2><div class="grid3" style="margin-top:12px">
+ <div><h3>Three ML Pipelines</h3><p class="muted">Dedicated trained models for URLs, short messages, and full emails with confidence thresholds and an Uncertain fallback.</p></div>
+ <div><h3>Safe URL Inspection</h3><p class="muted">URLs are analyzed purely from syntax and domain structure—the server never fetches or visits submitted links.</p></div>
+ <div><h3>Private Scan History</h3><p class="muted">Every authenticated user’s scans and statistics are stored securely in MySQL with search, filtering, and deletion controls.</p></div>
+</div></section>
+
+<section class="card" id="contactSection"><h2>Contact &amp; Feedback</h2><p class="muted">Questions about ScamShield AI? Send us a message.</p>
+ <div id="contactMsg" class="notice" style="display:none"></div>
+ <form id="contactForm">
+  <div class="grid">
+   <div class="field"><label>Your name</label><input id="contactName" required maxlength="120" placeholder="Your name"></div>
+   <div class="field"><label>Email address</label><input id="contactEmail" type="email" required maxlength="255" placeholder="you@example.com"></div>
+  </div>
+  <div class="field"><label>Subject</label><input id="contactSubject" required maxlength="200" placeholder="Inquiry subject"></div>
+  <div class="field"><label>Message</label><textarea id="contactMessage" required maxlength="5000" placeholder="Write your message..."></textarea></div>
+  <button class="btn" id="contactBtn" type="submit">Send Message</button>
+ </form>
+</section>
+
+<div class="notice"><b>Important notice:</b> Machine learning predictions provide indicative risk assessments only and are not a guarantee of safety or live threat-intelligence verification. Never share OTPs, passwords, or financial details with unverified senders.</div>
+<footer class="footer">ScamShield AI · AI-Powered Scam and Phishing Detection System</footer>
+<script src="js/app.js"></script>
+<script>
+el('contactForm').addEventListener('submit', async (e) => {
+ e.preventDefault();
+ const btn = el('contactBtn');
+ btn.disabled = true;
+ btn.textContent = 'Sending...';
+ try {
+  const res = await apiFetch('/api/contact', {
+   method: 'POST',
+   body: JSON.stringify({
+    name: el('contactName').value.trim(),
+    email: el('contactEmail').value.trim(),
+    subject: el('contactSubject').value.trim(),
+    message: el('contactMessage').value.trim()
+   })
+  });
+  showMessage('contactMsg', res.message || 'Message sent.', 'notice');
+  el('contactForm').reset();
+ } catch (err) {
+  showMessage('contactMsg', err.message, 'notice danger-text');
+ } finally {
+  btn.disabled = false;
+  btn.textContent = 'Send Message';
+ }
+});
+</script>
+</body></html>

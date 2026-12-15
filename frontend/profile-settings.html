@@ -1,0 +1,179 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Profile &amp; Settings | ScamShield AI</title><link rel="stylesheet" href="css/style.css"></head><body><div class="layout">
+<aside class="sidebar">
+ <div class="logo">ScamShield <span>AI</span></div>
+ <nav>
+  <div class="nav-title">Main menu</div>
+  <a class="nav-link" href="dashboard.html">▦ Dashboard</a>
+  <a class="nav-link" href="url-scanner.html">↗ URL Scanner</a>
+  <a class="nav-link" href="message-scanner.html">▤ Message Scanner</a>
+  <a class="nav-link" href="email-scanner.html">✉ Email Scanner</a>
+  <a class="nav-link" href="file-scanner.html">▣ File Scanner</a>
+  <div class="nav-title">Account</div>
+  <a class="nav-link active" href="profile-settings.html">♙ Profile &amp; Settings</a>
+  <a class="nav-link" href="login.html">⇥ Logout</a>
+ </nav>
+</aside><main class="main">
+<header class="topbar"><div><h1>Profile &amp; Settings</h1><p>Manage your account information, security, and preferences.</p></div><div class="avatar" id="topAvatar">U</div></header>
+<div class="grid">
+<section class="card"><h2>Personal Information</h2><div class="profile-head"><div class="big-avatar" id="bigAvatar">U</div><div><b id="displayName">User Name</b><p class="muted" id="createdAt">Member since —</p></div></div><div id="profileMsg" style="display:none"></div><form id="profileForm"><div class="field"><label>Full name</label><input id="fullName" required minlength="2" maxlength="120"></div><div class="field"><label>Email address</label><input id="email" type="email" required maxlength="255"></div><div class="field"><label>Phone number</label><input id="phone" type="tel" maxlength="30"></div><button class="btn" id="saveProfileBtn" type="submit">Save Changes</button></form></section>
+
+<section class="card"><h2>Change Password</h2><p class="muted">Update your account password securely.</p><div id="passwordMsg" style="display:none"></div><form id="passwordForm"><div class="field"><label>Current password</label><input type="password" id="currentPassword" required></div><div class="field"><label>New password</label><input type="password" id="newPassword" minlength="8" required></div><div class="field"><label>Confirm new password</label><input type="password" id="confirmPassword" minlength="8" required></div><button class="btn" id="changePwBtn" type="submit">Update Password</button></form></section>
+
+<section class="card"><h2>Notification Preferences</h2><label class="switch">Email notifications <input type="checkbox" id="emailNotifications"></label><label class="switch">Security alerts <input type="checkbox" id="securityAlerts"></label><label class="switch">Scan notifications <input type="checkbox" id="scanNotifications"></label><p id="prefMsg" class="muted" style="margin-top:10px"></p></section>
+
+<section class="card"><h2>Appearance &amp; Session</h2><label class="switch">Light theme <input type="checkbox" id="lightTheme"></label><p class="muted" id="themeText" style="margin-top:8px">Light theme selected.</p><div class="actions" style="margin-top:18px"><button class="btn secondary" type="button" onclick="logoutUser(event)">Logout</button></div></section>
+</div>
+
+<section class="card">
+ <h2 class="danger-text">Delete Account</h2>
+ <p class="muted">Permanently delete your account and all saved scan history. This action cannot be undone.</p>
+ <div id="deleteMsg" style="display:none"></div>
+ <form id="deleteForm">
+  <div class="grid">
+   <div class="field"><label>Type DELETE to confirm</label><input id="deleteConfirmText" required placeholder="DELETE"></div>
+   <div class="field"><label>Current password</label><input id="deletePassword" type="password" required placeholder="Enter password"></div>
+  </div>
+  <button class="btn danger" id="deleteBtn" type="submit">Delete My Account</button>
+ </form>
+</section>
+</main></div>
+<script src="js/app.js"></script>
+<script>
+function profileDisplay(n) {
+ const name = n || 'User Name';
+ el('displayName').textContent = name;
+ el('bigAvatar').textContent = name.charAt(0).toUpperCase();
+ el('topAvatar').textContent = name.charAt(0).toUpperCase();
+}
+
+function themeLabel() {
+ el('themeText').textContent = el('lightTheme').checked ? 'Light theme selected.' : 'Dark blue theme selected.';
+}
+
+async function initProfile() {
+ const authUser = await requireLogin();
+ if (!authUser) return;
+ try {
+  const data = await apiFetch('/api/profile');
+  const u = data.user;
+  el('fullName').value = u.full_name || '';
+  el('email').value = u.email || '';
+  el('phone').value = u.phone || '';
+  el('createdAt').textContent = 'Joined: ' + formatDateTime(u.created_at);
+  el('emailNotifications').checked = !!u.email_notifications;
+  el('securityAlerts').checked = !!u.security_alerts;
+  el('scanNotifications').checked = !!u.scan_notifications;
+  profileDisplay(u.full_name);
+ } catch (err) {
+  showMessage('profileMsg', err.message, 'notice danger-text');
+ }
+
+ const storedTheme = localStorage.getItem('scamshield_lightTheme');
+ el('lightTheme').checked = storedTheme === null ? true : storedTheme === 'true';
+ themeLabel();
+}
+
+el('lightTheme').addEventListener('change', () => {
+ localStorage.setItem('scamshield_lightTheme', el('lightTheme').checked);
+ applyTheme();
+ themeLabel();
+});
+
+['emailNotifications', 'securityAlerts', 'scanNotifications'].forEach((id) => {
+ el(id).addEventListener('change', async () => {
+  try {
+   await apiFetch('/api/profile', {
+    method: 'PUT',
+    body: JSON.stringify({
+     email_notifications: el('emailNotifications').checked,
+     security_alerts: el('securityAlerts').checked,
+     scan_notifications: el('scanNotifications').checked
+    })
+   });
+   el('prefMsg').textContent = 'Preferences saved.';
+  } catch (err) {
+   el('prefMsg').textContent = err.message;
+  }
+ });
+});
+
+el('profileForm').addEventListener('submit', async (e) => {
+ e.preventDefault();
+ const btn = el('saveProfileBtn');
+ btn.disabled = true;
+ btn.textContent = 'Saving...';
+ try {
+  const data = await apiFetch('/api/profile', {
+   method: 'PUT',
+   body: JSON.stringify({
+    full_name: el('fullName').value.trim(),
+    email: el('email').value.trim(),
+    phone: el('phone').value.trim()
+   })
+  });
+  profileDisplay(data.user.full_name);
+  showMessage('profileMsg', data.message || 'Profile updated.', 'notice safe');
+ } catch (err) {
+  showMessage('profileMsg', err.message, 'notice danger-text');
+ } finally {
+  btn.disabled = false;
+  btn.textContent = 'Save Changes';
+ }
+});
+
+el('passwordForm').addEventListener('submit', async (e) => {
+ e.preventDefault();
+ const current_password = el('currentPassword').value;
+ const new_password = el('newPassword').value;
+ const confirm_password = el('confirmPassword').value;
+ if (new_password !== confirm_password) {
+  showMessage('passwordMsg', 'New passwords do not match.', 'notice danger-text');
+  return;
+ }
+ const btn = el('changePwBtn');
+ btn.disabled = true;
+ btn.textContent = 'Updating...';
+ try {
+  const data = await apiFetch('/api/profile/change-password', {
+   method: 'POST',
+   body: JSON.stringify({ current_password, new_password, confirm_password })
+  });
+  el('passwordForm').reset();
+  showMessage('passwordMsg', data.message || 'Password updated.', 'notice safe');
+ } catch (err) {
+  showMessage('passwordMsg', err.message, 'notice danger-text');
+ } finally {
+  btn.disabled = false;
+  btn.textContent = 'Update Password';
+ }
+});
+
+el('deleteForm').addEventListener('submit', async (e) => {
+ e.preventDefault();
+ const confirmation = el('deleteConfirmText').value.trim();
+ const password = el('deletePassword').value;
+ if (confirmation.toUpperCase() !== 'DELETE') {
+  showMessage('deleteMsg', 'Type DELETE to confirm account deletion.', 'notice danger-text');
+  return;
+ }
+ if (!confirm('Permanently delete your account and all scan history?')) return;
+ const btn = el('deleteBtn');
+ btn.disabled = true;
+ btn.textContent = 'Deleting...';
+ try {
+  await apiFetch('/api/profile', {
+   method: 'DELETE',
+   body: JSON.stringify({ confirmation, password })
+  });
+  sessionStorage.clear();
+  location.href = '/register.html';
+ } catch (err) {
+  showMessage('deleteMsg', err.message, 'notice danger-text');
+  btn.disabled = false;
+  btn.textContent = 'Delete My Account';
+ }
+});
+
+initProfile();
+</script>
+</body></html>

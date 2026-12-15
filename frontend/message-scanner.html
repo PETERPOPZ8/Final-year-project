@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Message Scam Detection | ScamShield AI</title><link rel="stylesheet" href="css/style.css"></head><body><div class="layout">
+<aside class="sidebar">
+ <div class="logo">ScamShield <span>AI</span></div>
+ <nav>
+  <div class="nav-title">Main menu</div>
+  <a class="nav-link" href="dashboard.html">▦ Dashboard</a>
+  <a class="nav-link" href="url-scanner.html">↗ URL Scanner</a>
+  <a class="nav-link active" href="message-scanner.html">▤ Message Scanner</a>
+  <a class="nav-link" href="email-scanner.html">✉ Email Scanner</a>
+  <a class="nav-link" href="file-scanner.html">▣ File Scanner</a>
+  <div class="nav-title">Account</div>
+  <a class="nav-link" href="profile-settings.html">♙ Profile &amp; Settings</a>
+  <a class="nav-link" href="login.html">⇥ Logout</a>
+ </nav>
+</aside><main class="main"><header class="topbar"><div><h1>Message Scam Detection</h1><p>Paste an SMS or chat message to evaluate with our trained TF-IDF ML classifier.</p></div></header>
+<section class="card"><h2>Message Scam Detection</h2><p class="muted">Covers fake prizes, lottery lures, OTP theft, banking scams, phishing links, and payment requests.</p>
+ <form id="messageForm">
+  <div class="field"><label>Message text</label><textarea id="target" maxlength="10000" placeholder="Paste message content here..." required></textarea><p class="muted" id="charCount" style="margin-top:6px;text-align:right">0 / 10000 characters</p></div>
+  <div id="msg" class="notice">Submitted text is evaluated by the trained ML model and saved to your scan history.</div>
+  <div class="actions">
+   <button class="btn" id="analyzeBtn" type="submit">Analyze Message</button>
+   <button class="btn secondary" id="clearBtn" type="button">Clear</button>
+  </div>
+ </form>
+</section>
+<div class="notice">ML predictions are indicative only. Never share OTPs, PINs, or passwords regardless of risk score.</div>
+</main></div>
+<script src="js/app.js"></script>
+<script>
+requireLogin();
+
+function updateCount() {
+ const len = el('target').value.length;
+ el('charCount').textContent = `${len} / 10000 characters`;
+}
+el('target').addEventListener('input', updateCount);
+
+el('clearBtn').addEventListener('click', () => {
+ el('target').value = '';
+ updateCount();
+ showMessage('msg', 'Submitted text is evaluated by the trained ML model and saved to your scan history.', 'notice');
+ el('target').focus();
+});
+
+el('messageForm').addEventListener('submit', async (e) => {
+ e.preventDefault();
+ const value = el('target').value.trim();
+ if (!value) {
+  showMessage('msg', 'Please paste a message first.', 'notice danger-text');
+  return;
+ }
+ const btn = el('analyzeBtn');
+ btn.disabled = true;
+ btn.textContent = 'Analyzing...';
+ showMessage('msg', 'Running ML message analysis...', 'notice');
+ try {
+  const data = await apiFetch('/api/detect/message', {
+   method: 'POST',
+   body: JSON.stringify({ message: value })
+  });
+  openScanResult(data.scan);
+ } catch (err) {
+  showMessage('msg', err.message, 'notice danger-text');
+ } finally {
+  btn.disabled = false;
+  btn.textContent = 'Analyze Message';
+ }
+});
+</script>
+</body></html>

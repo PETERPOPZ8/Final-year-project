@@ -1,0 +1,44 @@
+{
+  "pipeline": "message",
+  "dataset": "message_dataset.csv",
+  "train_samples": 18620,
+  "test_samples": 4655,
+  "models": [
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.9697,
+      "precision": 0.957,
+      "recall": 0.9501,
+      "f1": 0.9535,
+      "confusion_matrix": [
+        [
+          3067,
+          65
+        ],
+        [
+          76,
+          1447
+        ]
+      ]
+    },
+    {
+      "model": "Random Forest",
+      "accuracy": 0.9504,
+      "precision": 0.9681,
+      "recall": 0.8772,
+      "f1": 0.9204,
+      "confusion_matrix": [
+        [
+          3088,
+          44
+        ],
+        [
+          187,
+          1336
+        ]
+      ]
+    }
+  ],
+  "selected_model": "Logistic Regression",
+  "selection_reason": "Selected Logistic Regression because it achieved a higher F1-score (0.9535 vs 0.9204) and Recall (0.9501 vs 0.8772) on the message test split."
+}

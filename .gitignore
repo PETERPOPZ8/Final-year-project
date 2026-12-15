@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Environment & Secrets
+.env
+backend/.env
+
+# Local SQLite fallback DB
+*.db
+*.sqlite3
+
+# Datasets (downloaded separately; large raw archives)
+datasets/*.csv
+datasets/*.tsv
+datasets/*.json
+datasets/*.zip
+datasets/SMSSpamCollection
+datasets/readme
+
+# Saved ML models (generated via training scripts; keep directory)
+backend/ml/saved_models/*.joblib
+!backend/ml/saved_models/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.pytest_cache/

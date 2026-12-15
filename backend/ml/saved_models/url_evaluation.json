@@ -1,0 +1,44 @@
+{
+  "pipeline": "url",
+  "dataset": "url_dataset.csv",
+  "train_samples": 32000,
+  "test_samples": 8000,
+  "models": [
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.9564,
+      "precision": 0.9672,
+      "recall": 0.9447,
+      "f1": 0.9559,
+      "confusion_matrix": [
+        [
+          3872,
+          128
+        ],
+        [
+          221,
+          3779
+        ]
+      ]
+    },
+    {
+      "model": "Random Forest",
+      "accuracy": 0.9306,
+      "precision": 0.9475,
+      "recall": 0.9117,
+      "f1": 0.9293,
+      "confusion_matrix": [
+        [
+          3798,
+          202
+        ],
+        [
+          353,
+          3647
+        ]
+      ]
+    }
+  ],
+  "selected_model": "Logistic Regression",
+  "selection_reason": "Selected Logistic Regression because it achieved a higher F1-score (0.9559 vs 0.9293) and Recall (0.9447 vs 0.9117) on the held-out URL test split."
+}

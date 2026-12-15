@@ -1,0 +1,218 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Dashboard | ScamShield AI</title><link rel="stylesheet" href="css/style.css"></head><body><div class="layout">
+<aside class="sidebar">
+ <div class="logo">ScamShield <span>AI</span></div>
+ <nav>
+  <div class="nav-title">Main menu</div>
+  <a class="nav-link active" href="dashboard.html">▦ Dashboard</a>
+  <a class="nav-link" href="url-scanner.html">↗ URL Scanner</a>
+  <a class="nav-link" href="message-scanner.html">▤ Message Scanner</a>
+  <a class="nav-link" href="email-scanner.html">✉ Email Scanner</a>
+  <a class="nav-link" href="file-scanner.html">▣ File Scanner</a>
+  <div class="nav-title">Account</div>
+  <a class="nav-link" href="profile-settings.html">♙ Profile &amp; Settings</a>
+  <a class="nav-link" href="login.html">⇥ Logout</a>
+ </nav>
+</aside><main class="main">
+<header class="topbar"><div><h1>Dashboard</h1><p>Monitor your ML scan statistics and recent activity.</p></div><a href="profile-settings.html" class="avatar" id="avatar" title="Profile &amp; Settings">U</a></header>
+<section class="hero"><h1 style="font-size:27px">Welcome, <span id="welcome">User</span>!</h1><p>Use the ML-powered scanners below to inspect suspicious URLs, messages, and emails.</p></section>
+<div id="dashMsg" class="notice" style="display:none"></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+ <div class="card"><p class="muted">Total scans</p><div class="stat" id="total">0</div></div>
+ <div class="card"><p class="muted">Safe / Legitimate</p><div class="stat safe" id="safe">0</div></div>
+ <div class="card"><p class="muted">Suspicious / Uncertain</p><div class="stat warn" id="suspicious">0</div></div>
+ <div class="card"><p class="muted">Scam / Phishing</p><div class="stat danger-text" id="threats">0</div></div>
+</div>
+<div class="grid">
+ <a class="card" href="url-scanner.html"><h2>↗ URL Scanner</h2><p class="muted">Check a suspicious web address.</p></a>
+ <a class="card" href="message-scanner.html"><h2>▤ Message Scanner</h2><p class="muted">Review a suspicious text message.</p></a>
+ <a class="card" href="email-scanner.html"><h2>✉ Email Scanner</h2><p class="muted">Review a possible phishing email.</p></a>
+ <a class="card" href="file-scanner.html"><h2>▣ File Scanner</h2><p class="muted">Inspect local file metadata.</p></a>
+</div>
+<div class="grid">
+ <section class="card"><h2>Prediction Breakdown</h2><div style="height:230px;position:relative"><canvas id="predictionChart"></canvas></div></section>
+ <section class="card"><h2>Scans by Channel</h2><div style="height:230px;position:relative"><canvas id="channelChart"></canvas></div></section>
+</div>
+<section class="card">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+  <h2 style="margin:0">Scan History</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1;justify-content:flex-end">
+   <input id="historySearch" type="search" placeholder="Search content..." style="max-width:220px">
+   <select id="filterType" style="max-width:140px">
+    <option value="">All types</option>
+    <option value="url">URL</option>
+    <option value="message">Message</option>
+    <option value="email">Email</option>
+    <option value="file">File</option>
+   </select>
+   <select id="filterPrediction" style="max-width:170px">
+    <option value="">All predictions</option>
+    <option value="Safe/Legitimate">Safe/Legitimate</option>
+    <option value="Suspicious">Suspicious</option>
+    <option value="Uncertain">Uncertain</option>
+    <option value="Scam/Phishing">Scam/Phishing</option>
+   </select>
+  </div>
+ </div>
+ <div style="overflow:auto"><table class="table"><thead><tr><th>Type</th><th>Item</th><th>Prediction</th><th>Confidence</th><th>Date</th><th>Actions</th></tr></thead><tbody id="history"></tbody></table></div>
+ <p class="muted" id="empty" style="margin-top:12px">No scans recorded yet.</p>
+</section>
+</main></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="js/app.js"></script>
+<script>
+let predChart = null;
+let chanChart = null;
+
+function renderCharts(charts) {
+ if (typeof Chart === 'undefined') return;
+ const predCtx = el('predictionChart').getContext('2d');
+ if (predChart) predChart.destroy();
+ predChart = new Chart(predCtx, {
+  type: 'doughnut',
+  data: {
+   labels: charts.by_prediction.labels,
+   datasets: [{
+    data: charts.by_prediction.values,
+    backgroundColor: ['#087443', '#b54708', '#b42318'],
+    borderWidth: 0
+   }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+ });
+
+ const chanCtx = el('channelChart').getContext('2d');
+ if (chanChart) chanChart.destroy();
+ chanChart = new Chart(chanCtx, {
+  type: 'bar',
+  data: {
+   labels: charts.by_type.labels,
+   datasets: [{
+    label: 'Scans',
+    data: charts.by_type.values,
+    backgroundColor: ['#0878ff', '#20d5f5', '#0c3970'],
+    borderRadius: 6
+   }]
+  },
+  options: {
+   responsive: true,
+   maintainAspectRatio: false,
+   plugins: { legend: { display: false } },
+   scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+  }
+ });
+}
+
+function renderHistoryRows(rows) {
+ const tbody = el('history');
+ tbody.textContent = '';
+ rows.forEach((x) => {
+  const tr = document.createElement('tr');
+  const fullItem = String(x.input_content || '');
+  const snippet = fullItem.slice(0, 90) + (fullItem.length > 90 ? '…' : '');
+  const cls = predictionClass(x.prediction);
+
+  const tdType = document.createElement('td');
+  tdType.textContent = String(x.scan_type || '').toUpperCase();
+
+  const tdItem = document.createElement('td');
+  tdItem.title = fullItem;
+  tdItem.textContent = snippet;
+
+  const tdPred = document.createElement('td');
+  const predBold = document.createElement('b');
+  predBold.className = cls;
+  predBold.textContent = x.prediction || '';
+  tdPred.appendChild(predBold);
+
+  const tdConf = document.createElement('td');
+  tdConf.textContent = `${Number(x.confidence_score ?? 0).toFixed(1)}%`;
+
+  const tdDate = document.createElement('td');
+  tdDate.textContent = formatDateTime(x.scanned_at);
+
+  const tdActions = document.createElement('td');
+  tdActions.style.whiteSpace = 'nowrap';
+
+  const viewLink = document.createElement('a');
+  viewLink.className = 'btn secondary';
+  viewLink.style.cssText = 'padding:6px 10px;font-size:12px;margin-right:6px';
+  viewLink.href = `detection-result.html?id=${encodeURIComponent(x.id)}`;
+  viewLink.textContent = 'View';
+
+  const delBtn = document.createElement('button');
+  delBtn.className = 'btn danger';
+  delBtn.style.cssText = 'padding:6px 10px;font-size:12px';
+  delBtn.type = 'button';
+  delBtn.textContent = 'Delete';
+  delBtn.addEventListener('click', () => deleteScan(Number(x.id)));
+
+  tdActions.appendChild(viewLink);
+  tdActions.appendChild(delBtn);
+
+  tr.appendChild(tdType);
+  tr.appendChild(tdItem);
+  tr.appendChild(tdPred);
+  tr.appendChild(tdConf);
+  tr.appendChild(tdDate);
+  tr.appendChild(tdActions);
+  tbody.appendChild(tr);
+ });
+ el('empty').style.display = rows.length ? 'none' : 'block';
+}
+
+async function loadDashboard() {
+ const user = await requireLogin();
+ if (!user) return;
+ try {
+  const data = await apiFetch('/api/dashboard');
+  const name = data.user.full_name || 'User';
+  el('welcome').textContent = name;
+  el('avatar').textContent = name.charAt(0).toUpperCase();
+  el('total').textContent = data.stats.total;
+  el('safe').textContent = data.stats.safe;
+  el('suspicious').textContent = data.stats.suspicious;
+  el('threats').textContent = data.stats.scam;
+  renderCharts(data.charts);
+  await loadHistory();
+ } catch (err) {
+  showMessage('dashMsg', err.message, 'notice danger-text');
+ }
+}
+
+async function loadHistory() {
+ const params = new URLSearchParams();
+ const q = el('historySearch').value.trim();
+ const type = el('filterType').value;
+ const pred = el('filterPrediction').value;
+ if (q) params.set('q', q);
+ if (type) params.set('type', type);
+ if (pred) params.set('prediction', pred);
+ try {
+  const data = await apiFetch(`/api/history?${params.toString()}`);
+  renderHistoryRows(data.history || []);
+ } catch (err) {
+  showMessage('dashMsg', err.message, 'notice danger-text');
+ }
+}
+
+async function deleteScan(id) {
+ if (!confirm('Delete this scan record from your history?')) return;
+ try {
+  await apiFetch(`/api/history/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await loadDashboard();
+ } catch (err) {
+  showMessage('dashMsg', err.message, 'notice danger-text');
+ }
+}
+
+let searchTimer = null;
+el('historySearch').addEventListener('input', () => {
+ clearTimeout(searchTimer);
+ searchTimer = setTimeout(loadHistory, 250);
+});
+el('filterType').addEventListener('change', loadHistory);
+el('filterPrediction').addEventListener('change', loadHistory);
+
+loadDashboard();
+</script>
+</body></html>
